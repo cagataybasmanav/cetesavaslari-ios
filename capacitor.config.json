@@ -1,0 +1,12 @@
+{
+  "appId": "com.cetesavaslari.oyun",
+  "appName": "Çete Savaşları",
+  "webDir": "www",
+  "backgroundColor": "#0B0B0C",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0B0B0C",
+    "scrollEnabled": false,
+    "allowsLinkPreview": false
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "cete-savaslari-ios",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Çete Savaşları — iPhone uygulaması (Capacitor kabuğu, web paketi www.zip içinden)",
+  "dependencies": {
+    "@capacitor/cli": "6.2.0",
+    "@capacitor/core": "6.2.0",
+    "@capacitor/ios": "6.2.0"
+  }
+}

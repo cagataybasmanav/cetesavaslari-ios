@@ -1,0 +1,93 @@
+# Çete Savaşları — iPhone uygulaması (.ipa) derlemesi, GitHub'ın Mac sunucusunda.
+# GitHub'da bu dosyanın yolu tam olarak şu olmalı:  .github/workflows/ios-derle.yml
+# Çalıştırma: depoda Actions > "iPhone uygulamasını derle" > Run workflow.
+# Çıktı: işin sayfasının altındaki "Artifacts" bölümünde CeteSavaslari-ipa (içinde CeteSavaslari.ipa).
+# İpa imzasızdır; iPhone'a Sideloadly ile kendi Apple kimliğinle imzalanarak yüklenir (KURULUM_REHBERI.txt).
+name: iPhone uygulamasını derle
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'www.zip'
+      - '.github/workflows/ios-derle.yml'
+
+# .ipa'yı "derleme" dalına yazabilmek için
+permissions:
+  contents: write
+
+jobs:
+  derle:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Bağımlılıklar
+        run: npm install
+
+      - name: Web paketini aç (www)
+        run: |
+          rm -rf www && mkdir www
+          unzip -q www.zip -d www
+          test -f www/index.html
+
+      - name: iOS projesini oluştur
+        run: |
+          npx cap add ios
+          npx cap sync ios
+
+      - name: Yatay, durum çubuğu gizli, tam ekran (Info.plist)
+        run: |
+          P=ios/App/App/Info.plist
+          YATAY='["UIInterfaceOrientationLandscapeRight","UIInterfaceOrientationLandscapeLeft"]'
+          plutil -replace CFBundleDisplayName -string "Çete Savaşları" "$P"
+          plutil -replace UISupportedInterfaceOrientations -json "$YATAY" "$P"
+          plutil -replace 'UISupportedInterfaceOrientations~ipad' -json "$YATAY" "$P"
+          plutil -replace UIStatusBarHidden -bool YES "$P"
+          plutil -replace UIViewControllerBasedStatusBarAppearance -bool NO "$P"
+          plutil -replace UIRequiresFullScreen -bool YES "$P"
+          plutil -lint "$P"
+          plutil -p "$P" | grep -E "DisplayName|Orientation|StatusBar|FullScreen" -A3
+
+      - name: Simge ve açılış görseli
+        run: |
+          A=ios/App/App/Assets.xcassets
+          cp kaynak/AppIcon-1024.png "$A/AppIcon.appiconset/AppIcon-512@2x.png"
+          for f in "$A"/Splash.imageset/*.png; do cp kaynak/splash-2732.png "$f"; done
+
+      - name: Derle (imzasız)
+        run: |
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            MARKETING_VERSION=1.0 CURRENT_PROJECT_VERSION=${{ github.run_number }} build
+
+      - name: .ipa paketle
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry CeteSavaslari.ipa Payload
+          ls -la CeteSavaslari.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CeteSavaslari-ipa
+          path: CeteSavaslari.ipa
+          retention-days: 30
+
+      # Bilgisayardan "git fetch" ile alınabilsin diye .ipa ayrıca "derleme" dalına konur (her seferinde üstüne yazılır).
+      - name: .ipa'yı derleme dalına koy
+        run: |
+          mkdir -p /tmp/cikti && cp CeteSavaslari.ipa /tmp/cikti/
+          cd /tmp/cikti
+          echo "derleme ${{ github.run_number }} / ${{ github.sha }}" > SURUM.txt
+          git init -q -b derleme
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add . && git commit -qm "ipa ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" derleme
