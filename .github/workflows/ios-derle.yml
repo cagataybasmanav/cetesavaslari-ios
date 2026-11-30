@@ -1,5 +1,4 @@
 # Çete Savaşları — iPhone uygulaması (.ipa) derlemesi, GitHub'ın Mac sunucusunda.
-# Tetikleme: sürüm 1.2.6, deneme 3 (2026-11-30 15:40)
 # GitHub'da bu dosyanın yolu tam olarak şu olmalı:  .github/workflows/ios-derle.yml
 # Çalıştırma: depoda Actions > "iPhone uygulamasını derle" > Run workflow.
 # Çıktı: işin sayfasının altındaki "Artifacts" bölümünde CeteSavaslari-ipa (içinde CeteSavaslari.ipa).
@@ -20,7 +19,13 @@ permissions:
 
 jobs:
   derle:
-    runs-on: macos-15
+    # 2026-11-30: GitHub'ın Apple (arm64) Mac kuyruğu doluyken iş 15 dk bekleyip iptal oluyordu ("not acquired by Runner").
+    # İki Mac türünde aynı anda denenir; hangisi önce biterse .ipa'yı derleme dalına o koyar (içerik aynı).
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
@@ -93,7 +98,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: CeteSavaslari-ipa
+          name: CeteSavaslari-ipa-${{ matrix.os }}
           path: CeteSavaslari.ipa
           retention-days: 30
 
@@ -102,7 +107,7 @@ jobs:
         run: |
           mkdir -p /tmp/cikti && cp CeteSavaslari.ipa /tmp/cikti/
           cd /tmp/cikti
-          echo "derleme ${{ github.run_number }} / ${{ github.sha }}" > SURUM.txt
+          echo "derleme ${{ github.run_number }} / ${{ github.sha }} / ${{ matrix.os }}" > SURUM.txt
           git init -q -b derleme
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
