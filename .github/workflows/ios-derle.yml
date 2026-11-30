@@ -1,5 +1,5 @@
 # Çete Savaşları — iPhone uygulaması (.ipa) derlemesi, GitHub'ın Mac sunucusunda.
-# Tetikleme: sürüm 1.2.6, deneme 2 (2026-11-30 15:24)
+# Tetikleme: sürüm 1.2.6, deneme 3 (2026-11-30 15:40)
 # GitHub'da bu dosyanın yolu tam olarak şu olmalı:  .github/workflows/ios-derle.yml
 # Çalıştırma: depoda Actions > "iPhone uygulamasını derle" > Run workflow.
 # Çıktı: işin sayfasının altındaki "Artifacts" bölümünde CeteSavaslari-ipa (içinde CeteSavaslari.ipa).
